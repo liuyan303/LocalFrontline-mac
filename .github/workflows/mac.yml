@@ -1,0 +1,29 @@
+name: mac
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    runs-on: macos-14
+    steps:
+      - name: fetch source
+        env:
+          T: ${{ secrets.LF_PAT }}
+        run: git clone --depth 1 "https://x-access-token:${T}@github.com/liuyan303/LocalFrontline-CI.git" src
+      - uses: dtolnay/rust-toolchain@stable
+      - name: build
+        run: cd src/bevy-client && cargo build --release --bin local-frontline
+      - name: bundle
+        run: cd src/bevy-client && bash ci/make_app.sh
+      - name: zip
+        run: ditto -c -k --sequesterRsrc --keepParent src/bevy-client/LocalFrontline.app LocalFrontline-2.0.0-beta.1-macos-arm64.zip
+      - uses: softprops/action-gh-release@v2
+        with:
+          repository: liuyan303/LocalFrontline
+          token: ${{ secrets.LF_PAT }}
+          tag_name: v2.0.0-beta.1
+          files: LocalFrontline-2.0.0-beta.1-macos-arm64.zip
